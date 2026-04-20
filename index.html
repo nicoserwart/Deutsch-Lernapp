@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PH Ergänzungsprüfung – Lern-App</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Source+Sans+3:wght@300;400;600;700&display=swap');
+
+:root {
+  --bg: #0f0f14;
+  --surface: #17171f;
+  --card: #1e1e28;
+  --border: #2e2e3e;
+  --accent: #e8c547;
+  --accent2: #5b8dee;
+  --accent3: #e05252;
+  --accent4: #52c97a;
+  --text: #f0ede6;
+  --muted: #8a8798;
+  --correct: #52c97a;
+  --wrong: #e05252;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Source Sans 3', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* NAV */
+.nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: rgba(15,15,20,0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.nav-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem;
+  color: var(--accent);
+  margin-right: 8px;
+  white-space: nowrap;
+}
+
+.nav-btn {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-family: 'Source Sans 3', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.nav-btn.active { background: var(--accent); color: #0f0f14; border-color: var(--accent); font-weight: 700; }
+
+.score-pill {
+  margin-left: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-size: 0.8rem;
+  color: var(--accent);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* MAIN */
+main {
+  padding-top: 72px;
+  max-width: 800px;
+  margin: 0 auto;
+  padding-left: 16px;
+  padding-right: 16px;
+  padding-bottom: 60px;
+}
+
+/* SCREENS */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* HOME */
+.hero {
+  text-align: center;
+  padding: 48px 0 32px;
+}
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.hero h1 span { color: var(--accent); }
+.hero p { color: var(--muted); font-size: 1rem; max-width: 480px; margin: 0 auto; }
+
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 32px;
+}
+
+.module-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.module-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: 14px 14px 0 0;
+}
+.module-card.m1::before { background: var(--accent); }
+.module-card.m2::before { background: var(--accent2); }
+.module-card.m3::before { background: var(--accent4); }
+.module-card.m4::before { background: var(--accent3); }
+.module-card.m5::before { background: #a78bfa; }
+.module-card.m6::before { background: #f97316; }
+
+.module-card:hover { border-color: #4e4e6a; transform: translateY(-2px); }
+.module-card h3 { font-size: 1rem; margin-bottom: 6px; font-weight: 700; }
+.module-card p { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+.module-card .mod-pts {
+  margin-top: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.module-card .mod-progress {
+  margin-top: 8px;
+  height: 4px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.module-card .mod-progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.4s;
+  width: 0%;
+}
+.m1 .mod-progress-fill { background: var(--accent); }
+.m2 .mod-progress-fill { background: var(--accent2); }
+.m3 .mod-progress-fill { background: var(--accent4); }
+.m4 .mod-progress-fill { background: var(--accent3); }
+.m5 .mod-progress-fill { background: #a78bfa; }
+.m6 .mod-progress-fill { background: #f97316; }
+
+/* EXERCISE SCREEN */
+.ex-header {
+  padding: 24px 0 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.ex-header h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.4rem;
+}
+.ex-header p { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+
+.progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.progress-track {
+  flex: 1;
+  height: 6px;
+  background: var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 6px;
+  transition: width 0.4s;
+}
+.progress-label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+
+/* QUESTION CARD */
+.q-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+.q-card.correct { border-color: var(--correct); }
+.q-card.wrong { border-color: var(--wrong); }
+
+.q-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+.tag-probe { background: rgba(232,197,71,0.15); color: var(--accent); }
+.tag-kasus { background: rgba(91,141,238,0.15); color: var(--accent2); }
+.tag-wortart { background: rgba(82,201,122,0.15); color: var(--accent4); }
+.tag-morpho { background: rgba(167,139,250,0.15); color: #a78bfa; }
+.tag-satzglied { background: rgba(249,115,22,0.15); color: #f97316; }
+.tag-nebensatz { background: rgba(224,82,82,0.15); color: var(--accent3); }
+.tag-satzverbindung { background: rgba(91,141,238,0.15); color: var(--accent2); }
+.tag-fehler { background: rgba(224,82,82,0.15); color: var(--accent3); }
+
+.q-sentence {
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--muted);
+  margin-bottom: 14px;
+  font-style: italic;
+}
+.q-sentence strong { color: var(--text); background: rgba(232,197,71,0.12); padding: 1px 4px; border-radius: 3px; font-style: normal; }
+
+.q-question {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 14px;
+  color: var(--text);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choice-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 24px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-family: 'Source Sans 3', sans-serif;
+  color: var(--text);
+  transition: all 0.15s;
+}
+.choice-btn:hover:not(:disabled) { border-color: var(--accent2); color: var(--accent2); }
+.choice-btn.selected { border-color: var(--accent2); background: rgba(91,141,238,0.2); color: var(--accent2); }
+.choice-btn.correct-ans { border-color: var(--correct); background: rgba(82,201,122,0.15); color: var(--correct); }
+.choice-btn.wrong-ans { border-color: var(--wrong); background: rgba(224,82,82,0.15); color: var(--wrong); }
+.choice-btn:disabled { cursor: default; }
+
+.check-btn {
+  margin-top: 14px;
+  padding: 9px 24px;
+  background: var(--accent);
+  color: #0f0f14;
+  border: none;
+  border-radius: 24px;
+  font-size: 0.875rem;
+  font-family: 'Source Sans 3', sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.check-btn:hover { opacity: 0.85; }
+.check-btn:disabled { opacity: 0.3; cursor: default; }
+
+.feedback-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  display: none;
+}
+.feedback-box.show { display: block; }
+.feedback-box.correct { background: rgba(82,201,122,0.1); border-left: 3px solid var(--correct); }
+.feedback-box.wrong { background: rgba(224,82,82,0.1); border-left: 3px solid var(--wrong); }
+.feedback-box strong { font-weight: 700; }
+
+/* MORPHOLOGIE SPECIAL */
+.morph-input {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 0.9rem;
+  margin-top: 8px;
+}
+.morph-input:focus { outline: none; border-color: var(--accent2); }
+.morph-row { margin-bottom: 10px; }
+.morph-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+
+/* NEBENSATZ SPECIAL */
+.ns-text {
+  font-size: 0.95rem;
+  line-height: 1.9;
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* SATZGLIED KLAMMER */
+.sg-input {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'Source Sans 3', monospace;
+  font-size: 0.85rem;
+  margin-top: 6px;
+}
+.sg-input:focus { outline: none; border-color: var(--accent2); }
+
+/* NAV BUTTONS */
+.q-nav {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.next-btn {
+  padding: 9px 24px;
+  background: var(--accent2);
+  color: white;
+  border: none;
+  border-radius: 24px;
+  font-size: 0.875rem;
+  font-family: 'Source Sans 3', sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+  display: none;
+}
+.next-btn.show { display: inline-block; }
+.back-btn {
+  padding: 9px 20px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 24px;
+  font-size: 0.875rem;
+  font-family: 'Source Sans 3', sans-serif;
+  cursor: pointer;
+}
+.back-btn:hover { border-color: var(--muted); color: var(--text); }
+
+/* RESULTS */
+.result-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 28px;
+  text-align: center;
+  margin-top: 24px;
+}
+.result-box h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; margin-bottom: 8px; }
+.result-score { font-size: 3rem; font-weight: 900; color: var(--accent); }
+.result-box p { color: var(--muted); margin-top: 8px; font-size: 0.9rem; }
+.restart-btn {
+  margin-top: 18px;
+  padding: 10px 28px;
+  background: var(--accent);
+  color: #0f0f14;
+  border: none;
+  border-radius: 24px;
+  font-size: 0.9rem;
+  font-family: 'Source Sans 3', sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* THEORY BOX */
+.theory-box {
+  background: rgba(91,141,238,0.07);
+  border: 1px solid rgba(91,141,238,0.25);
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: #c8d8f5;
+}
+.theory-box h4 { color: var(--accent2); font-size: 0.85rem; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+.theory-box ul { padding-left: 16px; }
+.theory-box li { margin-bottom: 4px; }
+.theory-box .bsp { margin-top: 8px; font-style: italic; color: var(--muted); }
+
+/* VERBENFÄCHER TABLE */
+.vf-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 14px; }
+.vf-table th { background: rgba(232,197,71,0.15); color: var(--accent); padding: 8px; text-align: center; border: 1px solid var(--border); }
+.vf-table td { padding: 8px; border: 1px solid var(--border); text-align: center; color: var(--muted); }
+.vf-table input { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; color: var(--text); font-family: 'Source Sans 3', sans-serif; font-size: 0.82rem; width: 100%; }
+.vf-table input:focus { outline: none; border-color: var(--accent2); }
+
+/* TOOLTIP */
+.tooltip { position: relative; display: inline-block; }
+
+/* MOBILE */
+@media (max-width: 480px) {
+  .nav { padding: 10px 12px; gap: 6px; }
+  .nav-title { font-size: 0.9rem; }
+  .nav-btn { padding: 5px 10px; font-size: 0.72rem; }
+  .module-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .module-card { padding: 14px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <span class="nav-title">PH Prüfung</span>
+  <button class="nav-btn active" onclick="showScreen('home')">Übersicht</button>
+  <button class="nav-btn" onclick="showModule(0)">Proben</button>
+  <button class="nav-btn" onclick="showModule(1)">Grammatik</button>
+  <button class="nav-btn" onclick="showModule(2)">Satzglieder</button>
+  <button class="nav-btn" onclick="showModule(3)">Nebensätze</button>
+  <button class="nav-btn" onclick="showModule(4)">Zusammenges.</button>
+  <button class="nav-btn" onclick="showModule(5)">Fehler</button>
+  <div class="score-pill" id="totalScore">0 Pkt.</div>
+</nav>
+
+<main>
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="hero">
+    <h1>Ergänzungsprüfung<br><span>PH FHNW</span> Vorbereitung</h1>
+    <p>7 Tage, 6 Module. Alle Aufgabentypen aus der echten Prüfung — mit Erklärungen.</p>
+  </div>
+  <div class="module-grid">
+    <div class="module-card m1" onclick="showModule(0)">
+      <h3>📐 Grammatische Proben</h3>
+      <p>Ersatz-, Verschiebeprobe & Co. — wann welche Probe für welche Frage?</p>
+      <div class="mod-pts">2 Punkte · Aufgabe 1</div>
+      <div class="mod-progress"><div class="mod-progress-fill" id="prog0"></div></div>
+    </div>
+    <div class="module-card m2" onclick="showModule(1)">
+      <h3>🔤 Grammatik-Analyse</h3>
+      <p>Kasus, Wortarten, Unterarten, morphosyntaktische Merkmale, Morphologie</p>
+      <div class="mod-pts">14 Punkte · Aufgaben 2.1–2.5</div>
+      <div class="mod-progress"><div class="mod-progress-fill" id="prog1"></div></div>
+    </div>
+    <div class="module-card m3" onclick="showModule(2)">
+      <h3>🧩 Satzglieder</h3>
+      <p>Erkennen, formal bestimmen, funktional bestimmen, Verbenfächer</p>
+      <div class="mod-pts">11 Punkte · Aufgaben 3.1–3.5</div>
+      <div class="mod-progress"><div class="mod-progress-fill" id="prog2"></div></div>
+    </div>
+    <div class="module-card m4" onclick="showModule(3)">
+      <h3>📝 Nebensätze & Kommas</h3>
+      <p>Nebensätze erkennen, unterstreichen, alle Kommas richtig setzen</p>
+      <div class="mod-pts">5 Punkte · Aufgabe 3.6</div>
+      <div class="mod-progress"><div class="mod-progress-fill" id="prog3"></div></div>
+    </div>
+    <div class="module-card m5" onclick="showModule(4)">
+      <h3>🔗 Zusammengesetzte Sätze</h3>
+      <p>Logisches Verhältnis erkennen — welche Konjunktion passt wirklich?</p>
+      <div class="mod-pts">4 Punkte · Aufgabe 3.7</div>
+      <div class="mod-progress"><div class="mod-progress-fill" id="prog4"></div></div>
+    </div>
+    <div class="module-card m6" onclick="showModule(5)">
+      <h3>✏️ Fehler erkennen & erklären</h3>
+      <p>Orthografie, Interpunktion, Grammatik — und die Regel dahinter</p>
+      <div class="mod-pts">8 Punkte · Aufgaben 4.1–4.2</div>
+      <div class="mod-progress"><div class="mod-progress-fill" id="prog5"></div></div>
+    </div>
+  </div>
+
+  <div style="margin-top:28px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px;">
+    <h3 style="font-family:'Playfair Display',serif; font-size:1rem; margin-bottom:10px; color:var(--accent);">7-Tage-Plan</h3>
+    <div style="font-size:0.85rem; color:var(--muted); line-height:1.9;">
+      <b style="color:var(--text)">Tag 1:</b> Grammatische Proben + Kasus<br>
+      <b style="color:var(--text)">Tag 2:</b> Wortarten + Unterarten<br>
+      <b style="color:var(--text)">Tag 3:</b> Morphosyntaktische Merkmale + Morphologie<br>
+      <b style="color:var(--text)">Tag 4:</b> Satzglieder (erkennen + formal)<br>
+      <b style="color:var(--text)">Tag 5:</b> Satzglieder (funktional) + Verbenfächer<br>
+      <b style="color:var(--text)">Tag 6:</b> Nebensätze + Kommas + Zusammengesetzte Sätze<br>
+      <b style="color:var(--text)">Tag 7:</b> Fehler erkennen/erklären + Generalwiederholung aller Module
+    </div>
+  </div>
+</div>
+
+<!-- EXERCISE SCREENS -->
+<div class="screen" id="screen-exercise">
+  <div class="ex-header">
+    <h2 id="ex-title"></h2>
+    <p id="ex-subtitle"></p>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="exProgress"></div></div>
+    <div class="progress-label" id="exProgressLabel">0/0</div>
+  </div>
+  <div id="ex-content"></div>
+</div>
+
+</main>
+
+<script>
+// =============================================
+// DATA
+// =============================================
+
+const modules = [
+  {
+    id: 0, title: "Grammatische Proben", subtitle: "Aufgabe 1 — 2 Punkte", color: "var(--accent)",
+    theory: `<h4>Die 6 Proben im Überblick</h4>
+    <ul>
+      <li><b>Ersatzprobe Pronomen:</b> Satzglied durch Pronomen ersetzen → Objekt oder Adverbiale? (Objekt → ersetzbar durch ihn/sie/es; Adverbiale → ersetzbar durch da/dort/dann)</li>
+      <li><b>Ersatzprobe Artikel+Nomen:</b> Wort durch "der Mann" ersetzen → Kasus bestimmen (z.B. "Blumen" → "den Mann" = Akkusativ)</li>
+      <li><b>Erweiterungsprobe:</b> Mit Artikel erweitern → Nomen oder nicht? "Singen" → "das Singen" ✓ = Nomen</li>
+      <li><b>Einsetzprobe:</b> In typische Struktur einsetzen → Adjektiv oder Partikel? ("sehr ___" geht nur mit Adjektiv)</li>
+      <li><b>Verschiebeprobe:</b> Satzglied an Satzanfang verschieben → Satzglieder segmentieren</li>
+      <li><b>Weglassprobe:</b> Weglassen und schauen ob Satz noch grammatisch → optional/obligatorisch?</li>
+    </ul>
+    <div class="bsp">Merkhilfe: Pronomen→Objekt/Adv | Artikel+Nomen→Kasus | Erweitern→Nomentest | Einsetzen→Adj/Partikel | Verschieben→Segmentierung</div>`,
+    questions: [
+      {
+        type: "mc", tag: "tag-probe",
+        sentence: 'Sie stürzte <strong>in eine tiefe Krise</strong>.',
+        question: 'Frage: Objekt oder Adverbiale? — Welche Probe löst das am besten?',
+        choices: ["1 – Einsetzprobe", "2 – Ersatzprobe (Artikel+Nomen)", "3 – Ersatzprobe (Pronomen)", "4 – Erweiterungsprobe", "5 – Verschiebeprobe", "6 – Weglassprobe"],
+        correct: "3 – Ersatzprobe (Pronomen)",
+        explanation: "<strong>Ersatzprobe durch Pronomen (3) ✓</strong> — Ersetze «in eine tiefe Krise» durch ein Pronomen. Objekte → «sie» (sie stürzte sie ✗ klingt falsch = kein direktes Objekt). Adverbiale → «dort/dorthin» (sie stürzte dorthin ✓). Geht das mit einem Pronomen wie «es/sie», ist es Objekt. Geht es mit «da/dort/dann», ist es Adverbiale."
+      },
+      {
+        type: "mc", tag: "tag-probe",
+        sentence: 'Sein <strong>Singen</strong> hat alle berührt.',
+        question: 'Frage: Nomen oder Verb? — Welche Probe?',
+        choices: ["1 – Einsetzprobe", "2 – Ersatzprobe (Artikel+Nomen)", "3 – Ersatzprobe (Pronomen)", "4 – Erweiterungsprobe", "5 – Verschiebeprobe", "6 – Weglassprobe"],
+        correct: "4 – Erweiterungsprobe",
+        explanation: "<strong>Erweiterungsprobe (4) ✓</strong> — Kann das Wort mit einem Artikel erweitert werden? «das laute Singen» ✓ → Nomen (substantivierter Infinitiv). Verben lassen sich nicht so erweitern. Diese Probe testet immer: Nomen oder nicht?"
+      },
+      {
+        type: "mc", tag: "tag-probe",
+        sentence: 'Meine Tante pflanzt gerade <strong>Blumen</strong> ein.',
+        question: 'Frage: Kasus von «Blumen»? — Welche Probe?',
+        choices: ["1 – Einsetzprobe", "2 – Ersatzprobe (Artikel+Nomen)", "3 – Ersatzprobe (Pronomen)", "4 – Erweiterungsprobe", "5 – Verschiebeprobe", "6 – Weglassprobe"],
+        correct: "2 – Ersatzprobe (Artikel+Nomen)",
+        explanation: "<strong>Ersatzprobe durch Artikel+Nomen (2) ✓</strong> — Ersetze «Blumen» durch «der Mann» und dekliniere: «die Tante pflanzt <u>den Mann</u> ein» → Akkusativ. So erkennst du an der Flexionsform den Kasus."
+      },
+      {
+        type: "mc", tag: "tag-probe",
+        sentence: 'Die Atmosphäre ist <strong>friedlich</strong>.',
+        question: 'Frage: Adjektiv oder Partikel? — Welche Probe?',
+        choices: ["1 – Einsetzprobe", "2 – Ersatzprobe (Artikel+Nomen)", "3 – Ersatzprobe (Pronomen)", "4 – Erweiterungsprobe", "5 – Verschiebeprobe", "6 – Weglassprobe"],
+        correct: "1 – Einsetzprobe",
+        explanation: "<strong>Einsetzprobe (1) ✓</strong> — Setze das Wort in die Struktur «sehr ___» ein. «sehr friedlich» ✓ → Adjektiv (kann graduiert werden). Partikel wie «gratis» oder «genug» können das nicht: «sehr gratis» ✗."
+      },
+      {
+        type: "mc", tag: "tag-probe",
+        sentence: '<strong>Das Kind spielt draussen mit dem Hund.</strong>',
+        question: 'Auftrag: Satzglieder segmentieren — Welche Probe?',
+        choices: ["1 – Einsetzprobe", "2 – Ersatzprobe (Artikel+Nomen)", "3 – Ersatzprobe (Pronomen)", "4 – Erweiterungsprobe", "5 – Verschiebeprobe", "6 – Weglassprobe"],
+        correct: "5 – Verschiebeprobe",
+        explanation: "<strong>Verschiebeprobe (5) ✓</strong> — Verschiebe Teile des Satzes an den Anfang. Was sich als Block verschieben lässt, ist ein Satzglied: «Das Kind spielt draussen mit dem Hund» → «Draussen spielt das Kind mit dem Hund» ✓ / «Mit dem Hund spielt das Kind draussen» ✓."
+      },
+      {
+        type: "mc", tag: "tag-probe",
+        sentence: 'Er fürchtet <strong>die Nacht</strong>.',
+        question: 'Frage: Objekt oder Adverbiale? — Welche Probe ist am geeignetsten?',
+        choices: ["1 – Einsetzprobe", "2 – Ersatzprobe (Artikel+Nomen)", "3 – Ersatzprobe (Pronomen)", "4 – Erweiterungsprobe", "5 – Verschiebeprobe", "6 – Weglassprobe"],
+        correct: "3 – Ersatzprobe (Pronomen)",
+        explanation: "<strong>Ersatzprobe durch Pronomen (3) ✓</strong> — «Er fürchtet <u>sie</u>» ✓ (sie = die Nacht) → Pronomenersatz klappt direkt → Akkusativobjekt, kein Adverbiale. Bei Adverbialen würde man «dann/dort» einsetzen, nicht «sie»."
+      },
+      {
+        type: "mc", tag: "tag-probe",
+        sentence: 'Das Heft ist <strong>gratis</strong>.',
+        question: 'Frage: Adjektiv oder Partikel? — Welche Probe?',
+        choices: ["1 – Einsetzprobe", "2 – Ersatzprobe (Artikel+Nomen)", "3 – Ersatzprobe (Pronomen)", "4 – Erweiterungsprobe", "5 – Verschiebeprobe", "6 – Weglassprobe"],
+        correct: "1 – Einsetzprobe",
+        explanation: "<strong>Einsetzprobe (1) ✓</strong> — «sehr gratis» ✗ → kann nicht graduiert werden → kein Adjektiv → Partikel. Adjektive funktionieren mit «sehr», Partikel nicht."
+      },
+      {
+        type: "mc", tag: "tag-probe",
+        sentence: 'Wir helfen <strong>Nicole</strong>.',
+        question: 'Frage: Kasus von «Nicole»? — Welche Probe?',
+        choices: ["1 – Einsetzprobe", "2 – Ersatzprobe (Artikel+Nomen)", "3 – Ersatzprobe (Pronomen)", "4 – Erweiterungsprobe", "5 – Verschiebeprobe", "6 – Weglassprobe"],
+        correct: "2 – Ersatzprobe (Artikel+Nomen)",
+        explanation: "<strong>Ersatzprobe durch Artikel+Nomen (2) ✓</strong> — «Wir helfen <u>dem Mann</u>» → Dativ-Form («dem»). Also steht «Nicole» im Dativ."
+      }
+    ]
+  },
+
+  {
+    id: 1, title: "Grammatik-Analyse", subtitle: "Aufgaben 2.1–2.5 — 14 Punkte", color: "var(--accent2)",
+    theory: `<h4>Schnellreferenz: Was bestimme ich wie?</h4>
+    <ul>
+      <li><b>Kasus:</b> Nom (wer/was) | Gen (wessen) | Dat (wem) | Akk (wen/was)</li>
+      <li><b>Wortarten:</b> Verb (konjugierbar) | Nomen (Artikel möglich) | Adjektiv (sehr-Test) | Partikel (unflektierbar, kein sehr-Test) | Pronomen (ersetzt Nomen) | Konjunktion (verbindet) | Präposition (vor Nomen)</li>
+      <li><b>Pronomen-Unterarten:</b> Personal (ich/er/sie) | Possessiv (sein/ihr) | Relativ (der/welcher in NS) | Indefinit (alles/jemand) | Demonstrativ (dieser/jener)</li>
+      <li><b>Partikel-Unterarten:</b> Adverb (wann/wo/wie) | Konjunktion (und/aber/weil) | Präposition (in/für/mit)</li>
+      <li><b>Verben:</b> Person (1./2./3.) | Numerus (Sg/Pl) | Tempus (Präs/Prät/Perf/Plusq/Fut) | Modus (Ind/Konj) | Genus verbi (aktiv/passiv)</li>
+    </ul>`,
+    questions: [
+      {
+        type: "mc", tag: "tag-kasus",
+        sentence: '<strong>Mit seiner Schwester</strong> beobachtete er die Aufführung.',
+        question: 'Kasus von «Schwester» in «Mit seiner Schwester»?',
+        choices: ["Nominativ", "Genitiv", "Dativ", "Akkusativ"],
+        correct: "Dativ",
+        explanation: "<strong>Dativ ✓</strong> — Die Präposition «mit» regiert immer den Dativ: «mit seiner Schwester» → Dativ. Testfrage: «Mit wem?» → Wem-Frage = Dativ."
+      },
+      {
+        type: "mc", tag: "tag-kasus",
+        sentence: 'beobachtete <strong>er</strong> die spektakuläre Aufführung',
+        question: 'Kasus von «er»?',
+        choices: ["Nominativ", "Genitiv", "Dativ", "Akkusativ"],
+        correct: "Nominativ",
+        explanation: "<strong>Nominativ ✓</strong> — «er» ist das Subjekt des Satzes (wer beobachtet?). Subjekte stehen immer im Nominativ."
+      },
+      {
+        type: "mc", tag: "tag-kasus",
+        sentence: 'beobachtete er <strong>die spektakuläre Aufführung</strong>',
+        question: 'Kasus von «Aufführung»?',
+        choices: ["Nominativ", "Genitiv", "Dativ", "Akkusativ"],
+        correct: "Akkusativ",
+        explanation: "<strong>Akkusativ ✓</strong> — Testfrage: «Was beobachtete er?» → Wen/Was-Frage = Akkusativ. Außerdem: «die» vor femininem Nomen im Akkusativ."
+      },
+      {
+        type: "mc", tag: "tag-kasus",
+        sentence: 'dank der Cousine <strong>seiner Lehrerin</strong>',
+        question: 'Kasus von «Lehrerin»?',
+        choices: ["Nominativ", "Genitiv", "Dativ", "Akkusativ"],
+        correct: "Genitiv",
+        explanation: "<strong>Genitiv ✓</strong> — «seiner Lehrerin» ist eine Genitivattribut zu «Cousine» (die Cousine von wessen Lehrerin? = Genitiv). Das «seiner» ist ein Possessivpronomen im Genitiv."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'Kleinkinder <strong>erlernen</strong> Sprache ohne besondere Unterweisung.',
+        question: 'Wortart von «erlernen»?',
+        choices: ["Nomen", "Verb", "Adjektiv", "Partikel", "Konjunktion"],
+        correct: "Verb",
+        explanation: "<strong>Verb ✓</strong> — «erlernen» ist konjugiert (3. Pers. Plural, Präsens). Verben sind immer konjugierbar und bilden das Prädikat."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'Kleinkinder erlernen Sprache <strong>ohne</strong> besondere Unterweisung.',
+        question: 'Wortart von «ohne»?',
+        choices: ["Konjunktion", "Adverb", "Präposition", "Partikel", "Adjektiv"],
+        correct: "Präposition",
+        explanation: "<strong>Präposition ✓</strong> — «ohne» steht vor einer Nominalgruppe («besondere Unterweisung») und regiert den Akkusativ. Das macht es zur Präposition."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'sofern sie einen <strong>ausreichenden</strong> sprachlichen Input erhalten.',
+        question: 'Wortart von «ausreichenden»?',
+        choices: ["Adverb", "Partikel", "Adjektiv", "Nomen", "Verb"],
+        correct: "Adjektiv",
+        explanation: "<strong>Adjektiv ✓</strong> — «ausreichenden» ist flektiert (starke Deklination nach unbestimmtem Artikel) und begleitet das Nomen «Input». Adjektive können flektiert als Attribut stehen."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'Ausreichend muss dieser Input sowohl in <strong>Bezug</strong> auf seinen Umfang sein.',
+        question: 'Wortart von «Bezug»?',
+        choices: ["Verb", "Adjektiv", "Nomen", "Partikel", "Pronomen"],
+        correct: "Nomen",
+        explanation: "<strong>Nomen ✓</strong> — «Bezug» ist großgeschrieben und hat einen Artikel («in Bezug auf» = feste Wendung mit Nomen). Erweiterungsprobe: «der Bezug» ✓."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'als auch in Bezug auf <strong>die</strong> Qualität sein.',
+        question: 'Wortart von «die» vor «Qualität»?',
+        choices: ["Pronomen", "Adjektiv", "Bestimmter Artikel", "Relativpronomen", "Partikel"],
+        correct: "Bestimmter Artikel",
+        explanation: "<strong>Bestimmter Artikel ✓</strong> — «die» steht direkt vor dem Nomen «Qualität» und bestimmt es → bestimmter Artikel (nicht Pronomen, da kein Nomen ersetzt wird)."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: '<strong>Wenn</strong> die Kinder in die Schule kommen, verfügen sie bereits über Erfahrungen.',
+        question: 'Wortart von «Wenn»?',
+        choices: ["Adverb", "Partikel", "Konjunktion", "Präposition", "Pronomen"],
+        correct: "Konjunktion",
+        explanation: "<strong>Konjunktion ✓</strong> — «wenn» leitet einen Nebensatz ein und schickt das Verb ans Ende → subordinierende Konjunktion (Subjunktor)."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'verfügen sie <strong>normalerweise</strong> bereits über umfängliche Erfahrungen.',
+        question: 'Wortart von «normalerweise»?',
+        choices: ["Adjektiv", "Partikel", "Adverb", "Konjunktion", "Nomen"],
+        correct: "Adverb",
+        explanation: "<strong>Adverb ✓</strong> — «normalerweise» ist unflektierbar, hat keine eigene Valenz und modifiziert das Verb adverbial. Es beantwortet die Frage «Wie?». In diesem System wird es als Unterart von Partikel klassifiziert, aber die gesuchte Wortart ist Adverb."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'Am Ende <strong>seiner</strong> steilen Karriere fragt er sich mehrmals.',
+        question: 'Unterart von «seiner» (Pronomen)?',
+        choices: ["Personalpronomen", "Possessivpronomen", "Relativpronomen", "Demonstrativpronomen", "Indefinitpronomen"],
+        correct: "Possessivpronomen",
+        explanation: "<strong>Possessivpronomen ✓</strong> — «seiner» zeigt Besitz/Zugehörigkeit (sein = zu ihm gehörig). Possessivpronomen: mein, dein, sein, ihr, unser, euer, ihr."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'fragt er sich <strong>mehrmals</strong>, ob sich das alles gelohnt hat.',
+        question: 'Unterart von «mehrmals» (Partikel)?',
+        choices: ["Konjunktion", "Adverb", "Präposition", "Partikel (Modalpartikel)", "Indefinitpronomen"],
+        correct: "Adverb",
+        explanation: "<strong>Adverb ✓</strong> — «mehrmals» beantwortet «Wie oft?» → Frequenzadverb. Es ist unflektierbar und modifiziert die Handlung."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'fragt er sich mehrmals, <strong>ob</strong> sich das alles gelohnt hat.',
+        question: 'Unterart von «ob» (Partikel)?',
+        choices: ["Adverb", "Konjunktion", "Präposition", "Modalpartikel", "Relativpronomen"],
+        correct: "Konjunktion",
+        explanation: "<strong>Konjunktion ✓</strong> — «ob» leitet einen indirekten Fragesatz ein (Nebensatz). Es ist eine subordinierende Konjunktion (Subjunktor)."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'ob sich das <strong>alles</strong> gelohnt hat.',
+        question: 'Unterart von «alles»?',
+        choices: ["Personalpronomen", "Possessivpronomen", "Relativpronomen", "Indefinitpronomen", "Demonstrativpronomen"],
+        correct: "Indefinitpronomen",
+        explanation: "<strong>Indefinitpronomen ✓</strong> — «alles» bezeichnet eine unbestimmte Menge/Gesamtheit. Indefinitpronomen: alles, etwas, nichts, jemand, niemand, man."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'Zu all <strong>dem Angenehmen</strong> kam noch hinzu, dass wir unsere Freunde zufällig trafen.',
+        question: 'Morphosyntaktische Merkmale von «Angenehmen»?',
+        choices: ["Dativ, Neutrum, Singular", "Akkusativ, Neutrum, Singular", "Nominativ, Maskulinum, Singular", "Dativ, Femininum, Singular"],
+        correct: "Dativ, Neutrum, Singular",
+        explanation: "<strong>Dativ, Neutrum, Singular ✓</strong> — «zu» regiert immer Dativ. «dem Angenehmen» → «dem» = Dativ, Neutrum, Singular. Das substantivierte Adjektiv «Angenehmen» ist Neutrum (das Angenehme)."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'wir unsere Freunde zufällig am Strand <strong>trafen</strong>.',
+        question: 'Morphosyntaktische Merkmale von «trafen»?',
+        choices: ["3. Pers., Plural, Plusquamperfekt, Indikativ, aktiv", "1. Pers., Plural, Präteritum, Indikativ, aktiv", "3. Pers., Plural, Präsens, Konjunktiv, aktiv", "1. Pers., Plural, Präsens, Indikativ, aktiv"],
+        correct: "1. Pers., Plural, Präteritum, Indikativ, aktiv",
+        explanation: "<strong>1. Pers., Plural, Präteritum, Indikativ, aktiv ✓</strong> — «wir trafen» → wir = 1. Pers. Plural. «trafen» = Präteritum von «treffen». Indikativ (Aussage), aktiv (Subjekt handelt selbst)."
+      },
+      {
+        type: "mc", tag: "tag-wortart",
+        sentence: 'Sie <strong>hatten sich verlaufen</strong> und waren froh.',
+        question: 'Morphosyntaktische Merkmale von «hatten...verlaufen»?',
+        choices: ["3. Pers., Plural, Plusquamperfekt, Indikativ, aktiv", "3. Pers., Plural, Präsens, Konjunktiv, aktiv", "1. Pers., Plural, Präteritum, Indikativ, aktiv", "3. Pers., Plural, Präsens, Indikativ, aktiv"],
+        correct: "3. Pers., Plural, Plusquamperfekt, Indikativ, aktiv",
+        explanation: "<strong>3. Pers., Plural, Plusquamperfekt, Indikativ, aktiv ✓</strong> — «hatten...verlaufen» = Plusquamperfekt (Hilfsverb «hatten» + Partizip II). 3. Pers. Plural («sie»). Indikativ, aktiv."
+      },
+      {
+        type: "mc", tag: "tag-morpho",
+        sentence: '<strong>einreiben</strong>',
+        question: 'Morphemanalyse: Was ist das Vormorphem (Präfix)?',
+        choices: ["ein-", "rei-", "reib-", "-en", "kein Vormorphem"],
+        correct: "ein-",
+        explanation: "<strong>ein- ✓</strong> — «ein-» ist ein trennbares Verbpräfix (Vormorphem). Stamm: «reib-». Nachmorphem: «-en» (Infinitivendung). Also: Vor=ein | Stamm=reib | Nach=en."
+      },
+      {
+        type: "mc", tag: "tag-morpho",
+        sentence: '<strong>grenzwertig</strong>',
+        question: 'Morphemanalyse: Wie viele Stammmorpheme hat «grenzwertig»?',
+        choices: ["1 (grenzwertig-)", "2 (grenz- + wertig-)", "3 (grenz- + wert- + -ig)", "2 (grenz- + wert-)"],
+        correct: "2 (grenz- + wert-)",
+        explanation: "<strong>2 Stammmorpheme: grenz + wert ✓</strong> — «grenzwertig» = grenz (Grenze) + wert (Wert) + -ig (Nachmorphem/Suffix). Kein Vormorphem."
+      },
+      {
+        type: "mc", tag: "tag-morpho",
+        sentence: '<strong>Gelassenheit</strong>',
+        question: 'Was ist das Vormorphem von «Gelassenheit»?',
+        choices: ["Ge-", "Ge- und -en", "kein Vormorphem", "-heit"],
+        correct: "Ge-",
+        explanation: "<strong>Ge- ✓</strong> — «Ge-» ist ein Nomen-Präfix (Kollektivum/Nominaliserung). Stamm: «lass-». Nachmorpheme: «-en» + «-heit». Aufbau: Ge + lass + en + heit."
+      }
+    ]
+  },
+
+  {
+    id: 2, title: "Satzglieder", subtitle: "Aufgaben 3.1–3.5 — 11 Punkte", color: "var(--accent4)",
+    theory: `<h4>Satzglieder: Form vs. Funktion</h4>
+    <ul>
+      <li><b>Form bestimmen:</b> Was ist es strukturell? → Nominalgruppe im Dativ / Präpositionalgruppe / Adverbgruppe / Pronomen...</li>
+      <li><b>Funktion bestimmen:</b> Was macht es im Satz? → Subjekt / Objekt / Prädikativ / Adverbiale</li>
+      <li><b>Prädikativ:</b> NUR nach sein/werden/heissen/bleiben/gelten als → beschreibt Subjekt</li>
+      <li><b>Verbenfächer:</b> wer? = Subjekt | wen/was? = Akkobj. | wem? = Dativobjekt | wo/wann/wie/warum? = Adverbiale | wozu/wofür? = Finalangabe</li>
+    </ul>
+    <div class="bsp">Trick: Beginnt das Satzglied mit Präposition? → Präpositionalgruppe (egal was dahinter). Kein Artikel davor, nur Nomen? → Nomen allein.</div>`,
+    questions: [
+      {
+        type: "mc", tag: "tag-satzglied",
+        sentence: 'Didi übernahm <strong>die Verantwortung</strong> für das Fest.',
+        question: 'Formale Bestimmung von «die Verantwortung»?',
+        choices: ["Nominalgruppe im Nominativ", "Nominalgruppe im Akkusativ", "Nominalgruppe im Dativ", "Präpositionalgruppe", "Adverbgruppe"],
+        correct: "Nominalgruppe im Akkusativ",
+        explanation: "<strong>Nominalgruppe im Akkusativ ✓</strong> — «die Verantwortung» = Artikel + Nomen = Nominalgruppe. Testfrage: «Was übernahm Didi?» → Wen/Was-Frage = Akkusativ."
+      },
+      {
+        type: "mc", tag: "tag-satzglied",
+        sentence: '<strong>In der vorherigen Woche</strong> hatte er natürlich alle Eltern informiert.',
+        question: 'Formale Bestimmung von «In der vorherigen Woche»?',
+        choices: ["Nominalgruppe im Dativ", "Adverbgruppe", "Präpositionalgruppe", "Nominalgruppe im Akkusativ", "Konjunktionalgruppe"],
+        correct: "Präpositionalgruppe",
+        explanation: "<strong>Präpositionalgruppe ✓</strong> — Beginnt mit der Präposition «in» → immer Präpositionalgruppe. Die Präposition ist das entscheidende formale Merkmal."
+      },
+      {
+        type: "mc", tag: "tag-satzglied",
+        sentence: 'hatte er <strong>natürlich</strong> alle Eltern informiert.',
+        question: 'Formale Bestimmung von «natürlich»?',
+        choices: ["Adverbgruppe", "Adjektivgruppe", "Partikel", "Adverbiale", "Nominalgruppe"],
+        correct: "Adverbgruppe",
+        explanation: "<strong>Adverbgruppe ✓</strong> — «natürlich» ist ein einzelnes Adverb, das hier als Adverbgruppe fungiert. Es modifiziert den ganzen Satz (Modalangabe)."
+      },
+      {
+        type: "mc", tag: "tag-satzglied",
+        sentence: 'hatte er natürlich <strong>alle Eltern</strong> über den Ablauf informiert.',
+        question: 'Formale Bestimmung von «alle Eltern»?',
+        choices: ["Nominalgruppe im Nominativ", "Nominalgruppe im Dativ", "Nominalgruppe im Akkusativ", "Präpositionalgruppe", "Pronomen"],
+        correct: "Nominalgruppe im Akkusativ",
+        explanation: "<strong>Nominalgruppe im Akkusativ ✓</strong> — Artikel + Nomen = Nominalgruppe. «wen/was informierte er?» → «alle Eltern» = Akkusativ."
+      },
+      {
+        type: "mc", tag: "tag-satzglied",
+        sentence: 'schickte er <strong>den Kindern</strong> sofort eine Einladung.',
+        question: 'Formale Bestimmung von «den Kindern»?',
+        choices: ["Nominalgruppe im Akkusativ", "Nominalgruppe im Dativ", "Nominalgruppe im Genitiv", "Präpositionalgruppe", "Pronomen"],
+        correct: "Nominalgruppe im Dativ",
+        explanation: "<strong>Nominalgruppe im Dativ ✓</strong> — Testfrage: «Wem schickte er?» → «den Kindern» = Wem-Frage = Dativ. «den» vor Plural-Nomen = Dativ."
+      },
+      {
+        type: "mc", tag: "tag-satzglied",
+        sentence: 'schickte er den Kindern <strong>sofort</strong> eine Einladung.',
+        question: 'Formale Bestimmung von «sofort»?',
+        choices: ["Adjektivgruppe", "Partikel", "Nominalgruppe", "Adverbgruppe", "Konjunktionalgruppe"],
+        correct: "Adverbgruppe",
+        explanation: "<strong>Adverbgruppe ✓</strong> — «sofort» ist ein Temporaladverb (wann?). Einzelne Adverbien = Adverbgruppe."
+      },
+      {
+        type: "mc", tag: "tag-satzglied",
+        sentence: 'Obwohl er nicht <strong>Peter</strong> hiess, liess er sich die Verwechslung gefallen.',
+        question: 'Funktionale Bestimmung von «Peter»?',
+        choices: ["Subjekt", "Objekt (Akkusativ)", "Adverbiale", "Prädikativ"],
+        correct: "Prädikativ",
+        explanation: "<strong>Prädikativ ✓</strong> — Das Verb ist «heissen» → Prädikativverb! «Peter» beschreibt das Subjekt «er» näher (er = Peter). Das ist eine Gleichsetzung → Prädikativ (auch Gleichsetzungsnominativ genannt)."
+      },
+      {
+        type: "mc", tag: "tag-satzglied",
+        sentence: 'liess er sich <strong>die Verwechslung</strong> gefallen.',
+        question: 'Funktionale Bestimmung von «die Verwechslung»?',
+        choices: ["Subjekt", "Prädikativ", "Adverbiale", "Objekt (Aktant/Ergänzung)"],
+        correct: "Objekt (Aktant/Ergänzung)",
+        explanation: "<strong>Objekt (Aktant/Ergänzung) ✓</strong> — «Was liess er sich gefallen?» → «die Verwechslung». Wen/Was-Frage = Akkusativobjekt. Kein Prädikativverb → kein Prädikativ."
+      },
+      {
+        type: "mc", tag: "tag-satzglied",
+        sentence: 'Didi hatte eine Überraschung <strong>für die Kinder</strong> vorbereitet.',
+        question: 'Formale Bestimmung von «für die Kinder»?',
+        choices: ["Nominalgruppe im Dativ", "Adverbgruppe", "Präpositionalgruppe", "Nominalgruppe im Akkusativ"],
+        correct: "Präpositionalgruppe",
+        explanation: "<strong>Präpositionalgruppe ✓</strong> — «für» ist eine Präposition → macht das Satzglied zur Präpositionalgruppe. Nicht «Nominalgruppe im Dativ» — obwohl «für» den Akkusativ regiert und «die Kinder» im Akkusativ stehen, ist die gesamte Gruppe eine Präpositionalgruppe."
+      },
+      {
+        type: "mc", tag: "tag-satzglied",
+        sentence: 'die er ihnen <strong>auf keinen Fall</strong> verderben wollte.',
+        question: 'Funktionale Bestimmung von «auf keinen Fall»?',
+        choices: ["Objekt (Aktant/Ergänzung)", "Prädikativ", "Adverbiale", "Subjekt"],
+        correct: "Adverbiale",
+        explanation: "<strong>Adverbiale ✓</strong> — «auf keinen Fall» beantwortet «Wie?/Unter welchen Umständen?» → adverbiale Angabe (modale Bedeutung). Es ist eine Präpositionalgruppe in adverbialer Funktion."
+      }
+    ]
+  },
+
+  {
+    id: 3, title: "Nebensätze & Kommas", subtitle: "Aufgabe 3.6 — 5 Punkte", color: "var(--accent3)",
+    theory: `<h4>Nebensätze erkennen & Kommas setzen</h4>
+    <ul>
+      <li><b>Nebensatz-Einleiter:</b> dass, wenn, weil, obwohl, als, während, damit, sofern, ob, wie, welch-, der/die/das (Relativpronomen)</li>
+      <li><b>Merkmal:</b> Verb steht am Ende des Teilsatzes</li>
+      <li><b>Infinitivsätze:</b> «um...zu», «ohne...zu» → auch Nebensatz, Komma davor</li>
+      <li><b>Komma-Regeln:</b> Vor jedem Nebensatzbeginn | Nach jedem Nebensatzende (wenn Hauptsatz weitergeht) | Zwischen koordinierten Hauptsätzen mit Konnektor</li>
+      <li><b>Kein Komma</b> bei «und/oder» zwischen gleichrangigen Nebensätzen</li>
+    </ul>`,
+    questions: [
+      {
+        type: "mc", tag: "tag-nebensatz",
+        sentence: 'Es sei grossartig [LÜCKE] ein Plan funktioniere und alles rund laufe, dachte Didi [LÜCKE] er den Kindern beim Spielen zusah.',
+        question: 'Wo kommen die Kommas hin? (Positionen markiert mit [LÜCKE])',
+        choices: ["Beide Lücken: Komma", "Nur erste Lücke: Komma", "Nur zweite Lücke: Komma", "Keine Kommas nötig"],
+        correct: "Beide Lücken: Komma",
+        explanation: "<strong>Beide Lücken ✓</strong> — 1. Lücke: «wenn» leitet Nebensatz ein → Komma. 2. Lücke: «als» leitet Nebensatz ein → Komma. Vollständig: «Es sei grossartig<b>,</b> wenn ein Plan funktioniere und alles rund laufe, dachte Didi<b>,</b> als er den Kindern beim Spielen zusah.»"
+      },
+      {
+        type: "mc", tag: "tag-nebensatz",
+        sentence: 'Es sei grossartig, wenn ein Plan funktioniere und alles rund laufe, dachte Didi, als er den Kindern beim Spielen zusah.',
+        question: 'Welche Teile sind Nebensätze?',
+        choices: [
+          "Nur: «wenn ein Plan funktioniere»",
+          "«wenn ein Plan funktioniere» und «als er den Kindern beim Spielen zusah»",
+          "«wenn ein Plan funktioniere», «und alles rund laufe», und «als er den Kindern beim Spielen zusah»",
+          "Nur: «als er den Kindern beim Spielen zusah»"
+        ],
+        correct: "«wenn ein Plan funktioniere», «und alles rund laufe», und «als er den Kindern beim Spielen zusah»",
+        explanation: "<strong>Alle drei ✓</strong> — «wenn ein Plan funktioniere» → NS mit «wenn». «und alles rund laufe» → koordinierter NS (Verb am Ende: «laufe»). «als er den Kindern beim Spielen zusah» → NS mit «als»."
+      },
+      {
+        type: "mc", tag: "tag-nebensatz",
+        sentence: 'Beim Kuchenessen wollte das Geburtstagskind unbedingt [LÜCKE] dass Didi den Kuchen so gerecht wie möglich aufschnitt.',
+        question: 'Komma an der Lücke nötig?',
+        choices: ["Ja, Komma vor «dass»", "Nein, kein Komma nötig"],
+        correct: "Ja, Komma vor «dass»",
+        explanation: "<strong>Komma ✓</strong> — «dass» leitet einen Objektnebensatz ein. Vor jedem Nebensatz kommt ein Komma."
+      },
+      {
+        type: "mc", tag: "tag-nebensatz",
+        sentence: 'Während die Kinder zusahen, wie das Geburtstagskind die Kerzen ausblies, versuchten Didi und die Mutter, unauffällig noch ein weiteres Geschenk auf den Tisch zu legen, welches sie vergessen hatten.',
+        question: 'Wie viele Nebensätze sind in diesem Satz?',
+        choices: ["2", "3", "4", "1"],
+        correct: "4",
+        explanation: "<strong>4 Nebensätze ✓</strong> — 1. «Während die Kinder zusahen» (während-NS), 2. «wie das Geburtstagskind die Kerzen ausblies» (wie-NS), 3. «unauffällig noch ein weiteres Geschenk auf den Tisch zu legen» (Infinitivsatz mit zu), 4. «welches sie vergessen hatten» (Relativsatz)."
+      },
+      {
+        type: "mc", tag: "tag-nebensatz",
+        sentence: 'Eltern aus der Mittelschicht vertreten Werte [LÜCKE] die den Werten der Schule eher entsprechen.',
+        question: 'Komma nötig?',
+        choices: ["Ja, Komma vor «die»", "Nein, kein Komma"],
+        correct: "Ja, Komma vor «die»",
+        explanation: "<strong>Komma ✓</strong> — «die» ist ein Relativpronomen → leitet einen Relativsatz ein. Vor Relativsätzen steht immer ein Komma."
+      },
+      {
+        type: "mc", tag: "tag-nebensatz",
+        sentence: 'Wenn es Eltern wichtig ist [LÜCKE] dass ihr Kind zu einem akademischen Abschluss kommt [LÜCKE] bringen sie sich bei den Lehrpersonen eher zugunsten ihres Kindes ein [LÜCKE] um ihre Ziele zu erreichen.',
+        question: 'Wie viele Kommas fehlen (bei [LÜCKE]-Positionen)?',
+        choices: ["1 Komma (nur bei 1. Lücke)", "2 Kommas (Lücke 1 und 3)", "3 Kommas (alle Lücken)", "2 Kommas (Lücke 1 und 2)"],
+        correct: "3 Kommas (alle Lücken)",
+        explanation: "<strong>3 Kommas ✓</strong> — 1. Lücke: vor «dass» (NS-Einleiter). 2. Lücke: Ende des eingebetteten NS, HS geht weiter. 3. Lücke: vor «um...zu» (Infinitivsatz). Vollständig: «Wenn es Eltern wichtig ist<b>,</b> dass ihr Kind...kommt<b>,</b> bringen sie sich...ein<b>,</b> um ihre Ziele zu erreichen.»"
+      }
+    ]
+  },
+
+  {
+    id: 4, title: "Zusammengesetzte Sätze", subtitle: "Aufgabe 3.7 — 4 Punkte", color: "#a78bfa",
+    theory: `<h4>Was macht eine Umformulierung «richtig»?</h4>
+    <ul>
+      <li><b>Anforderung:</b> Das logische Verhältnis zwischen Teilsätzen muss durch Konjunktion/Konnektor explizit ausgedrückt werden</li>
+      <li><b>«und» reicht NICHT</b> — zu vage, kein logisches Verhältnis</li>
+      <li><b>Kausal (weil/da/denn):</b> Ursache-Wirkung — passt nur wenn A wirklich Ursache von B ist</li>
+      <li><b>Konzessiv (obwohl/obschon/wenngleich):</b> trotz Umstand — passt nur wenn Erwartung widerlegt wird</li>
+      <li><b>Temporal (als/während/nachdem):</b> Zeitverhältnis — passt nur wenn zeitliche Abfolge stimmt</li>
+      <li><b>Final (damit/um...zu):</b> Zweck/Absicht — passt nur wenn B das Ziel von A ist</li>
+    </ul>`,
+    questions: [
+      {
+        type: "richtig-falsch", tag: "tag-satzverbindung",
+        context: "Wir starten das Projekt. Die Finanzierung wurde zugesagt.",
+        items: [
+          { text: "Wir starten das Projekt, da die Finanzierung zugesagt wurde.", correct: true, explanation: "RICHTIG ✓ — «da» = kausal, drückt Ursache aus. Die Finanzierungszusage ist der Grund für den Start." },
+          { text: "Wir starten das Projekt, obwohl die Finanzierung zugesagt wurde.", correct: false, explanation: "FALSCH ✗ — «obwohl» = konzessiv (Widererwartung). Das Projekt trotz Finanzierung zu starten macht logisch keinen Sinn als Aussage." },
+          { text: "Wir starten das Projekt, weil die Finanzierung zugesagt wurde.", correct: true, explanation: "RICHTIG ✓ — «weil» = kausal, identisch mit «da». Ursache-Wirkungs-Verhältnis klar ausgedrückt." },
+          { text: "Wir starten das Projekt, daher wurde die Finanzierung zugesagt.", correct: false, explanation: "FALSCH ✗ — Die Kausalität ist umgekehrt! «daher» sagt: das Projekt ist der Grund für die Finanzierung — aber es ist umgekehrt." },
+          { text: "Wir starten das Projekt, dennoch wurde die Finanzierung zugesagt.", correct: false, explanation: "FALSCH ✗ — «dennoch» = adversativ/konzessiv: «trotzdem». Drückt einen Widerspruch aus, der hier nicht vorliegt." }
+        ]
+      },
+      {
+        type: "richtig-falsch", tag: "tag-satzverbindung",
+        context: "Viele Schulen sind besser ausgestattet. Die Nutzung bleibt zurück.",
+        items: [
+          { text: "Obwohl viele Schulen besser ausgestattet sind, bleibt die Nutzung zurück.", correct: true, explanation: "RICHTIG ✓ — «obwohl» = konzessiv: Man würde erwarten, dass bessere Ausstattung → mehr Nutzung. Aber die Nutzung bleibt zurück → Widererwartung → obwohl passt." },
+          { text: "Weil viele Schulen besser ausgestattet sind, bleibt die Nutzung zurück.", correct: false, explanation: "FALSCH ✗ — «weil» = kausal. Bessere Ausstattung ist NICHT der Grund für zurückbleibende Nutzung — das ist logisch falsch/irreführend." },
+          { text: "Viele Schulen sind besser ausgestattet, wohingegen die Nutzung zurückbleibt.", correct: true, explanation: "RICHTIG ✓ — «wohingegen» = adversativ/kontrastiv: drückt einen Kontrast aus. Ausstattung steigt, Nutzung steigt nicht → Kontrast klar." },
+          { text: "Währenddem viele Schulen besser ausgestattet sind, bleibt die Nutzung zurück.", correct: true, explanation: "RICHTIG ✓ — «währenddem» = adversativ-temporal: drückt Gleichzeitigkeit + Kontrast aus." },
+          { text: "Viele Schulen sind besser ausgestattet, sodass die Nutzung zurückbleibt.", correct: false, explanation: "FALSCH ✗ — «sodass» = konsekutiv (Folge). Bessere Ausstattung führt zu zurückbleibender Nutzung als Folge — logisch nicht korrekt." }
+        ]
+      },
+      {
+        type: "richtig-falsch", tag: "tag-satzverbindung",
+        context: "Viele Menschen essen kein Fleisch. Dieses schmeckt ihnen.",
+        items: [
+          { text: "Viele Menschen essen kein Fleisch, aber dieses schmeckt ihnen.", correct: false, explanation: "FALSCH ✗ — «aber» verbindet zwar mit Kontrast, drückt aber das logische Verhältnis nicht spezifisch genug aus. Ähnlich wie «und» zu vage." },
+          { text: "Viele Menschen essen kein Fleisch, auch wenn ihnen dieses schmecken würde.", correct: true, explanation: "RICHTIG ✓ — «auch wenn» = konzessiv-konditional: selbst unter der Bedingung, dass es schmeckt, essen sie es nicht." },
+          { text: "Viele Menschen essen kein Fleisch, ohne dass ihnen dieses schmeckt.", correct: true, explanation: "RICHTIG ✓ — «ohne dass» = negativ-modal: sie essen kein Fleisch, und dabei schmeckt es ihnen (trotzdem). Logisches Verhältnis klar." },
+          { text: "Viele Menschen essen kein Fleisch, obschon ihnen dieses schmeckt.", correct: true, explanation: "RICHTIG ✓ — «obschon» = konzessiv (Schweizer Deutsch für «obwohl»). Sie essen kein Fleisch trotz des Umstands, dass es ihnen schmeckt." }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: 5, title: "Fehler erkennen & erklären", subtitle: "Aufgaben 4.1–4.2 — 8 Punkte", color: "#f97316",
+    theory: `<h4>Die häufigsten Fehlerarten</h4>
+    <ul>
+      <li><b>Grossschreibung Nomen (9):</b> Substantivierungen werden grossgeschrieben: «am Arbeiten» → «am Arbeiten»</li>
+      <li><b>Kongruenz Numerus (18):</b> Subjekt und Verb müssen übereinstimmen: «Die Ergebnisse zeigt» → «zeigen»</li>
+      <li><b>Verb: Stammformen (24):</b> Falsche Stammform: «veröffentlichte»→Plusquamperfekt-Kontext = «hatte veröffentlicht»</li>
+      <li><b>Kommas zw. Verbgruppen (16):</b> «Wer viel liest, erweitert...»</li>
+      <li><b>das/dass (2):</b> «das» = Artikel/Pronomen; «dass» = Konjunktion</li>
+      <li><b>Kasus (12):</b> «Ich erinnere mich an den Tag» (an + Akk)</li>
+      <li><b>Wortstammregel (25):</b> Stammverwandte Wörter gleich schreiben: «Höfe» nicht «Hofe»</li>
+    </ul>`,
+    questions: [
+      {
+        type: "mc", tag: "tag-fehler",
+        sentence: 'Viele junge <strong>leute</strong> unterschätzen<strong>,</strong> wie wichtig <strong>lesen</strong> für das <strong>verstehen</strong> komplexer Texte ist.',
+        question: 'Welche Fehler enthält dieser Satz? (wähle den schwerwiegendsten)',
+        choices: ["Nur: «leute» muss gross sein", "«leute» gross + «Lesen/Verstehen» gross + kein Komma nach «unterschätzen»", "Nur: kein Komma nach «unterschätzen»", "Keine Fehler"],
+        correct: "«leute» gross + «Lesen/Verstehen» gross + kein Komma nach «unterschätzen»",
+        explanation: "<strong>Mehrere Fehler ✓</strong> — 1. «leute» → «Leute» (Nomen, Grossschreibung). 2. «lesen» → «Lesen» (substantivierter Infinitiv = Nomen). 3. «verstehen» → «Verstehen» (substantivierter Infinitiv). 4. Kein Komma nach «unterschätzen» — aber hier steht ein indirekter Fragesatz → «unterschätzen, wie wichtig»."
+      },
+      {
+        type: "mc", tag: "tag-fehler",
+        sentence: 'Die Ergebnisse der Studie <strong>zeigt</strong> deutlich, dass regelmässiges Lesen hilft.',
+        question: 'Welcher Fehler liegt vor und welche Regel wurde verletzt?',
+        choices: ["Orthografie: falsche Schreibung", "Kongruenz im Numerus: «Die Ergebnisse» (Plural) + «zeigt» (Singular)", "Kongruenz im Kasus", "Kein Fehler"],
+        correct: "Kongruenz im Numerus: «Die Ergebnisse» (Plural) + «zeigt» (Singular)",
+        explanation: "<strong>Kongruenz im Numerus (Regel 18) ✓</strong> — Subjekt «Die Ergebnisse» = Plural → Verb muss auch Plural sein: «zeigen» statt «zeigt»."
+      },
+      {
+        type: "mc", tag: "tag-fehler",
+        sentence: 'Nachdem der Autor sein Buch <strong>veröffentlichte</strong>, wird er international bekannt.',
+        question: 'Welcher Fehler liegt vor?',
+        choices: ["Orthografie", "Kasus-Fehler", "Verb: Stammformen / falsches Tempus", "Kein Fehler"],
+        correct: "Verb: Stammformen / falsches Tempus",
+        explanation: "<strong>Verb: Stammformen (Regel 24) / Tempus ✓</strong> — «nachdem» + Präteritum verlangt eigentlich Plusquamperfekt: «Nachdem der Autor sein Buch <u>veröffentlicht hatte</u>, wurde er...». Oder konsistent: «Nachdem der Autor sein Buch veröffentlichte, <u>wurde</u> er bekannt.» Der Fehler ist die Tempus-Inkonsistenz (Prät + Präs)."
+      },
+      {
+        type: "mc", tag: "tag-fehler",
+        sentence: 'Sie hatte nur einen Wunsch: <strong>Endlich</strong> mehr Freizeit.',
+        question: 'Ist «Endlich» hier richtig grossgeschrieben?',
+        choices: ["Ja, nach Doppelpunkt wird grossgeschrieben", "Nein — Kleinschreibung: Ellipsen nach Doppelpunkt beginnen klein", "Nein — es ist kein Nomen"],
+        correct: "Nein — Kleinschreibung: Ellipsen nach Doppelpunkt beginnen klein",
+        explanation: "<strong>Kleinschreibung: Ellipsen (Regel 13) ✓</strong> — Nach einem Doppelpunkt wird nur dann grossgeschrieben, wenn ein vollständiger Satz folgt. «Endlich mehr Freizeit» ist eine Ellipse (kein vollständiger Satz) → «endlich mehr Freizeit»."
+      },
+      {
+        type: "mc", tag: "tag-fehler",
+        sentence: 'Er sagte, <strong>das</strong> er morgen kommt.',
+        question: 'Welcher Fehler und welche Regel?',
+        choices: ["Orthografie: «das» falsch", "Regel 2: das/dass — hier wird eine Konjunktion gebraucht, also «dass»", "Kein Fehler", "Komma-Fehler"],
+        correct: "Regel 2: das/dass — hier wird eine Konjunktion gebraucht, also «dass»",
+        explanation: "<strong>das/dass (Regel 2) ✓</strong> — «das» = Artikel oder Demonstrativpronomen. «dass» = Konjunktion, die einen Nebensatz einleitet. Hier wird ein Nebensatz eingeleitet → «dass»."
+      },
+      {
+        type: "mc", tag: "tag-fehler",
+        sentence: 'Ich erinnere mich an <strong>dem</strong> Tag.',
+        question: 'Welche Regel wurde verletzt?',
+        choices: ["Kongruenz im Numerus", "Kasus (Regel 12): «an» + Akk. bei Erinnerung → «den Tag»", "Genus-Fehler", "Kein Fehler"],
+        correct: "Kasus (Regel 12): «an» + Akk. bei Erinnerung → «den Tag»",
+        explanation: "<strong>Kasus (Regel 12) ✓</strong> — «sich erinnern an» regiert den Akkusativ: «ich erinnere mich an <u>den</u> Tag» (nicht «dem»). «dem» wäre Dativ."
+      },
+      {
+        type: "mc", tag: "tag-fehler",
+        sentence: 'Der Bauer besitzt mehrere <strong>Hofe</strong> in der Region.',
+        question: 'Welche Regel wurde verletzt?',
+        choices: ["Kongruenz im Numerus", "Wortstammregel / Umlautregel (Regel 25): Plural von «Hof» = «Höfe»", "Doppelkonsonanten-Regel", "Kein Fehler"],
+        correct: "Wortstammregel / Umlautregel (Regel 25): Plural von «Hof» = «Höfe»",
+        explanation: "<strong>Wortstammregel / Umlautregel (Regel 25) ✓</strong> — Der Plural von «Hof» ist «Höfe» (mit Umlaut). Verwandte Wörter behalten die Umlautschreibung: Hof→Höfe, Wort→Wörter."
+      },
+      {
+        type: "mc", tag: "tag-fehler",
+        sentence: 'Wir besuchten ein <strong>weit bekanntes</strong> Museum.',
+        question: 'Welche Regel wurde verletzt?',
+        choices: ["Orthografie: «weitbekannt» wird zusammengeschrieben (Zusammensetzung mit Adjektiv, Regel 26)", "Kasus-Fehler", "Kongruenz-Fehler", "Kein Fehler"],
+        correct: "Orthografie: «weitbekannt» wird zusammengeschrieben (Zusammensetzung mit Adjektiv, Regel 26)",
+        explanation: "<strong>Zusammenschreibung Adjektiv (Regel 26) ✓</strong> — «weitbekannt» ist eine Zusammensetzung aus zwei Adjektiven → wird zusammengeschrieben. «weit bekannt» (getrennt) ist falsch."
+      },
+      {
+        type: "mc", tag: "tag-fehler",
+        sentence: 'Wir informieren <strong>sie</strong> morgen über das Ergebnis. (Kontext: Anrede)',
+        question: 'Was ist der Fehler? (Kontext: formelle Anrede)',
+        choices: ["Kein Fehler, «sie» ist korrekt", "Grossschreibung Höflichkeitsformen (Regel 8): «Sie» bei formeller Anrede grossschreiben", "Genus-Fehler", "Kasus-Fehler"],
+        correct: "Grossschreibung Höflichkeitsformen (Regel 8): «Sie» bei formeller Anrede grossschreiben",
+        explanation: "<strong>Grossschreibung Höflichkeitsformen (Regel 8) ✓</strong> — Das Höflichkeitspronomen «Sie» wird immer grossgeschrieben, um es vom Personalpronomen «sie» (3. Pers. Pl.) zu unterscheiden."
+      },
+      {
+        type: "mc", tag: "tag-fehler",
+        sentence: 'Wir besuchen morgen das <strong>Natur Museum</strong>.',
+        question: 'Welche Regel wurde verletzt?',
+        choices: ["Kongruenz", "Zusammenschreibung: Nomen-Zusammensetzungen (Regel 27) → «Naturmuseum»", "Kleinschreibung", "Kein Fehler"],
+        correct: "Zusammenschreibung: Nomen-Zusammensetzungen (Regel 27) → «Naturmuseum»",
+        explanation: "<strong>Zusammenschreibung Nomen (Regel 27) ✓</strong> — Zusammengesetzte Nomen werden im Deutschen immer zusammengeschrieben: Natur + Museum = «Naturmuseum»."
+      }
+    ]
+  }
+];
+
+// =============================================
+// STATE
+// =============================================
+let currentModule = null;
+let currentQ = 0;
+let score = 0;
+let totalAnswered = 0;
+let moduleScores = [0,0,0,0,0,0];
+let moduleTotal = [0,0,0,0,0,0];
+let rfAnswers = {}; // for richtig-falsch questions
+
+// =============================================
+// NAVIGATION
+// =============================================
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (name === 'home') document.querySelectorAll('.nav-btn')[0].classList.add('active');
+}
+
+function showModule(idx) {
+  currentModule = idx;
+  currentQ = 0;
+  rfAnswers = {};
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-exercise').classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b,i) => {
+    b.classList.toggle('active', i === idx + 1);
+  });
+  const m = modules[idx];
+  document.getElementById('ex-title').textContent = m.title;
+  document.getElementById('ex-subtitle').textContent = m.subtitle;
+  renderQuestion();
+}
+
+// =============================================
+// RENDER
+// =============================================
+function renderQuestion() {
+  const m = modules[currentModule];
+  const total = m.questions.length;
+  document.getElementById('exProgress').style.width = (currentQ / total * 100) + '%';
+  document.getElementById('exProgressLabel').textContent = currentQ + '/' + total;
+
+  if (currentQ >= total) {
+    showResults();
+    return;
+  }
+
+  const q = m.questions[currentQ];
+  const content = document.getElementById('ex-content');
+
+  let html = '';
+
+  // Theory (only on first question)
+  if (currentQ === 0) {
+    html += `<div class="theory-box">${m.theory}</div>`;
+  }
+
+  if (q.type === 'mc') {
+    html += renderMC(q);
+  } else if (q.type === 'richtig-falsch') {
+    html += renderRF(q);
+  }
+
+  content.innerHTML = html;
+  attachHandlers(q);
+}
+
+function renderMC(q) {
+  return `
+  <div class="q-card" id="qcard">
+    <span class="q-tag ${q.tag}">${tagLabel(q.tag)}</span>
+    <div class="q-sentence">${q.sentence}</div>
+    <div class="q-question">${q.question}</div>
+    <div class="choices" id="choices">
+      ${q.choices.map(c => `<button class="choice-btn" data-val="${c}">${c}</button>`).join('')}
+    </div>
+    <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+      <button class="check-btn" id="checkBtn" disabled>Prüfen</button>
+    </div>
+    <div class="feedback-box" id="feedbackBox"></div>
+    <div class="q-nav" style="margin-top:12px;">
+      <button class="back-btn" onclick="showScreen('home')">← Übersicht</button>
+      <button class="next-btn" id="nextBtn" onclick="nextQ()">Weiter →</button>
+    </div>
+  </div>`;
+}
+
+function renderRF(q) {
+  return `
+  <div class="q-card" id="qcard">
+    <span class="q-tag ${q.tag}">${tagLabel(q.tag)}</span>
+    <div class="q-sentence"><em>Ausgangssätze:</em> <strong>${q.context}</strong></div>
+    <div class="q-question">Beurteile jede Umformulierung: richtig oder falsch?</div>
+    <div id="rf-items">
+      ${q.items.map((item, i) => `
+        <div style="margin-bottom:14px; padding:12px; background:var(--surface); border-radius:10px; border:1px solid var(--border);" id="rfitem${i}">
+          <div style="font-size:0.875rem; margin-bottom:8px; color:var(--text);">${item.text}</div>
+          <div style="display:flex; gap:8px;">
+            <button class="choice-btn" id="rfr${i}" onclick="selectRF(${i},'richtig')" data-val="richtig">✓ Richtig</button>
+            <button class="choice-btn" id="rff${i}" onclick="selectRF(${i},'falsch')" data-val="falsch">✗ Falsch</button>
+          </div>
+          <div class="feedback-box" id="rffb${i}"></div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+      <button class="check-btn" id="checkBtn" onclick="checkRF()" disabled>Alle prüfen</button>
+    </div>
+    <div class="q-nav" style="margin-top:12px;">
+      <button class="back-btn" onclick="showScreen('home')">← Übersicht</button>
+      <button class="next-btn" id="nextBtn" onclick="nextQ()">Weiter →</button>
+    </div>
+  </div>`;
+}
+
+function attachHandlers(q) {
+  if (q.type === 'mc') {
+    let selected = null;
+    document.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+        this.classList.add('selected');
+        selected = this.dataset.val;
+        document.getElementById('checkBtn').disabled = false;
+      });
+    });
+    document.getElementById('checkBtn').addEventListener('click', function() {
+      if (!selected) return;
+      const isCorrect = selected === q.correct;
+      if (isCorrect) { score++; totalAnswered++; moduleScores[currentModule]++; }
+      else { totalAnswered++; }
+      moduleTotal[currentModule]++;
+      document.getElementById('totalScore').textContent = score + ' Pkt.';
+
+      document.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.disabled = true;
+        if (btn.dataset.val === q.correct) btn.classList.add('correct-ans');
+        else if (btn.dataset.val === selected && !isCorrect) btn.classList.add('wrong-ans');
+        btn.classList.remove('selected');
+      });
+      const fb = document.getElementById('feedbackBox');
+      fb.innerHTML = (isCorrect ? '✅ ' : '❌ ') + q.explanation;
+      fb.className = 'feedback-box show ' + (isCorrect ? 'correct' : 'wrong');
+      this.disabled = true;
+      document.getElementById('nextBtn').classList.add('show');
+      updateModuleProgress();
+    });
+  }
+}
+
+function selectRF(idx, val) {
+  rfAnswers[idx] = val;
+  document.getElementById(`rfr${idx}`).classList.toggle('selected', val === 'richtig');
+  document.getElementById(`rff${idx}`).classList.toggle('selected', val === 'falsch');
+  const allAnswered = modules[currentModule].questions[currentQ].items.every((_, i) => rfAnswers[i] !== undefined);
+  document.getElementById('checkBtn').disabled = !allAnswered;
+}
+
+function checkRF() {
+  const q = modules[currentModule].questions[currentQ];
+  let correct = 0;
+  q.items.forEach((item, i) => {
+    const userAns = rfAnswers[i];
+    const isCorrect = (userAns === 'richtig') === item.correct;
+    if (isCorrect) correct++;
+    const rb = document.getElementById(`rfr${i}`);
+    const fb2 = document.getElementById(`rff${i}`);
+    const correctAns = item.correct ? 'richtig' : 'falsch';
+    rb.disabled = true; fb2.disabled = true;
+    rb.classList.remove('selected'); fb2.classList.remove('selected');
+    if (item.correct) rb.classList.add('correct-ans'); else fb2.classList.add('correct-ans');
+    if (userAns !== (item.correct ? 'richtig' : 'falsch')) {
+      if (userAns === 'richtig') rb.classList.add('wrong-ans'); else fb2.classList.add('wrong-ans');
+    }
+    const fbEl = document.getElementById(`rffb${i}`);
+    fbEl.innerHTML = (isCorrect ? '✅ ' : '❌ ') + item.explanation;
+    fbEl.className = 'feedback-box show ' + (isCorrect ? 'correct' : 'wrong');
+  });
+  score += correct; totalAnswered += q.items.length;
+  moduleScores[currentModule] += correct; moduleTotal[currentModule] += q.items.length;
+  document.getElementById('totalScore').textContent = score + ' Pkt.';
+  document.getElementById('checkBtn').disabled = true;
+  document.getElementById('nextBtn').classList.add('show');
+  updateModuleProgress();
+}
+
+function nextQ() {
+  currentQ++;
+  rfAnswers = {};
+  renderQuestion();
+}
+
+function showResults() {
+  const m = modules[currentModule];
+  const mS = moduleScores[currentModule];
+  const mT = moduleTotal[currentModule];
+  const pct = mT > 0 ? Math.round(mS / mT * 100) : 0;
+  let emoji = pct >= 80 ? '🎉' : pct >= 60 ? '👍' : '💪';
+  document.getElementById('ex-content').innerHTML = `
+    <div class="result-box">
+      <h2>${emoji} Modul abgeschlossen!</h2>
+      <div class="result-score">${mS}/${mT}</div>
+      <p>${pct}% richtig — ${pct >= 80 ? 'Ausgezeichnet!' : pct >= 60 ? 'Gut, weiter üben!' : 'Nochmal durchgehen!'}</p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:18px;">
+        <button class="restart-btn" onclick="showModule(${currentModule})">Nochmal</button>
+        <button class="restart-btn" style="background:var(--accent2);" onclick="showScreen('home')">Übersicht</button>
+        ${currentModule < 5 ? `<button class="restart-btn" style="background:var(--accent4);" onclick="showModule(${currentModule+1})">Nächstes Modul →</button>` : ''}
+      </div>
+    </div>`;
+  document.getElementById('exProgress').style.width = '100%';
+  document.getElementById('exProgressLabel').textContent = m.questions.length + '/' + m.questions.length;
+}
+
+function updateModuleProgress() {
+  const mT = moduleTotal[currentModule];
+  const mS = moduleScores[currentModule];
+  if (mT > 0) {
+    document.getElementById('prog' + currentModule).style.width = (mS / mT * 100) + '%';
+  }
+}
+
+function tagLabel(tag) {
+  const map = {
+    'tag-probe': 'Probe', 'tag-kasus': 'Kasus', 'tag-wortart': 'Wortart',
+    'tag-morpho': 'Morphologie', 'tag-satzglied': 'Satzglied',
+    'tag-nebensatz': 'Nebensatz', 'tag-satzverbindung': 'Satzverbindung', 'tag-fehler': 'Fehler'
+  };
+  return map[tag] || tag;
+}
+</script>
+</body>
+</html>
